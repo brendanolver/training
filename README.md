@@ -24,7 +24,7 @@ Marathon on 11 October 2026, goal sub-2:00:00 at an even 5:38–5:42/km.
   goal/event → preferences → starting point), set a program primary, duplicate a completed program,
   archive, mark complete, or save any program back as a reusable template.
 - **Settings** — profile, time zone, units, pace format, default treadmill incline, preferred
-  training/rest days, equipment, password change, a Strava "coming later" placeholder, JSON/CSV data
+  training/rest days, equipment, PIN change, a Strava "coming later" placeholder, JSON/CSV data
   export, and account deletion with strong confirmation.
 
 Logging a workout is a single short form (distance, duration, effort, optional heart rate/incline/pain
@@ -39,8 +39,10 @@ comparison.
 - **Postgres** — Railway Postgres in production. Locally, if you don't have Postgres installed, the
   app falls back to an embedded, file-backed engine ([PGlite](https://pglite.dev)) so it runs out of
   the box — see [Database setup](#database-setup).
-- **better-auth** — email/password auth, secure HTTP-only cookie sessions, rate-limited login. No
-  public sign-up; the only user is created via `npm run create-admin`.
+- **better-auth** — a 4-digit PIN login (not a full password — see
+  [PIN login, and the trade-off it makes](#pin-login-and-the-trade-off-it-makes)), secure HTTP-only
+  cookie sessions, aggressively rate-limited sign-in. No public sign-up; the only user is created via
+  `npm run create-admin`.
 - **Zod** — validation on every server action and form boundary
 - **Server Actions** for all mutations — there is no public data API. The only public HTTP routes are
   `/api/health` (no data) and the better-auth handler; `/api/export` requires a valid session.
@@ -108,7 +110,7 @@ cp .env.example .env
 | `DATABASE_URL` | Postgres connection string. **Omit it, or leave it unset, to use the embedded local database** (`pglite://./.data/local.db`) — no Postgres install required. Set it to a real `postgresql://…` URL (local Postgres or Railway) to use that instead. |
 | `BETTER_AUTH_SECRET` | Random 32-byte secret. Generate with `openssl rand -base64 32`. |
 | `BETTER_AUTH_URL` | The base URL the app is served from, e.g. `http://localhost:3000`. |
-| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Used once by `npm run create-admin` to bootstrap the single owner account. Not read at request time. |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PIN` | Used by `npm run create-admin` to bootstrap the single owner account (or reset their PIN — see below). `ADMIN_PIN` is exactly 4 digits. Not read at request time. |
 
 Never commit `.env` — it's already in `.gitignore`.
 
@@ -132,20 +134,35 @@ so, so it's safe to re-run.
 npm run dev
 ```
 
-Open <http://localhost:3000>, sign in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set, and you should
-land on **Today** with the seeded Melbourne program.
+Open <http://localhost:3000>, sign in with the `ADMIN_PIN` you set (no email needed at the login
+screen — see below), and you should land on **Today** with the seeded Melbourne program.
+
+### PIN login, and the trade-off it makes
+
+Login is a 4-digit PIN, not an email+password form — a deliberate choice for a faster sign-in on an
+app with exactly one trusted user. Mechanically it's the same hashed-credential system better-auth
+uses for a real password (`account.password`, verified via `better-auth/crypto`'s `hashPassword`/
+`verifyPassword`) — only the length differs, and the login screen doesn't ask for an email because
+there's only ever one account to match against.
+
+**This is a real reduction in security, accepted deliberately.** A 4-digit PIN has only 10,000
+possible values. `src/lib/auth.ts` rate-limits `/sign-in/email` to 5 attempts per 5 minutes specifically
+to offset that (see the comment there for the math), but rate-limiting alone doesn't make a 4-digit
+PIN as strong as a real password. Don't reuse this pattern for an app with more than one trusted user,
+or with data more sensitive than personal fitness logs.
 
 ### Admin-user setup (exact steps)
 
 There is no sign-up page — this is the only way to create a user:
 
-1. Set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` in `.env` (password: 10+ characters).
-2. Run `npm run create-admin`. It's safe to re-run — it no-ops if a user with that email already
-   exists.
-3. Log in with those credentials at `/login`.
+1. Set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PIN` (4 digits) in `.env`.
+2. Run `npm run create-admin`.
+3. Log in with just the PIN at `/login`.
 
-To rotate the password afterwards, use Settings → Security → Change password in the app (this also
-revokes other active sessions).
+**To reset the PIN later** (there's no in-app "forgot PIN" flow), change `ADMIN_PIN` in `.env` and
+re-run `npm run create-admin` — it detects the existing `ADMIN_EMAIL` and resets that account's PIN
+instead of creating a second user. You can also change it while logged in via Settings → Security →
+Change PIN (which also revokes other active sessions).
 
 ## Running tests
 
@@ -172,28 +189,46 @@ The unit tests spin up a fresh **in-memory** PGlite database per test file (migr
 2. **Create a Railway project** and choose "Deploy from GitHub repo", selecting this repository.
 3. **Add a PostgreSQL service** to the project (Railway → New → Database → PostgreSQL). Railway
    provisions it and exposes a `DATABASE_URL`.
-4. **Connect `DATABASE_URL` to the web service**: in the web service's Variables tab, add
-   `DATABASE_URL` and reference the Postgres service's connection string (Railway's variable
-   reference picker does this for you — it should look like `${{Postgres.DATABASE_URL}}`).
-5. **Set the remaining environment variables** on the web service:
+4. **Connect `DATABASE_URL` to the web service.** This step doesn't happen automatically — go to the
+   web service's **Variables** tab and add it explicitly. Either use Railway's variable-reference
+   picker (a chain-link/"Add Reference" affordance, sometimes on the *Postgres* service's Variables
+   tab instead of the web service's) and point it at the Postgres service's `DATABASE_URL`, or just
+   type the value `${{Postgres.DATABASE_URL}}` directly — both resolve the same way. Double-check it
+   actually has a value afterward; an added-but-empty variable looks identical to a correctly-set one
+   at a glance.
+5. **Set the remaining environment variables** on the web service (also not automatic — add each one):
    - `BETTER_AUTH_SECRET` — a random 32-byte secret (`openssl rand -base64 32`), different from any
      local value.
    - `BETTER_AUTH_URL` — set this **after** step 6, once you know the public domain (e.g.
-     `https://training-tracker-production.up.railway.app`).
+     `https://training-tracker-production.up.railway.app`). No trailing slash.
    - `NODE_ENV=production`
-6. **Generate a public domain** for the web service (Railway → the service → Settings → Networking →
-   Generate Domain).
-7. **Run migrations against the Railway database once**, from your machine, using Railway's
-   connection string:
-   ```bash
-   DATABASE_URL="<railway-postgres-url>" npm run db:migrate
-   DATABASE_URL="<railway-postgres-url>" ADMIN_NAME="…" ADMIN_EMAIL="…" ADMIN_PASSWORD="…" npm run create-admin
-   DATABASE_URL="<railway-postgres-url>" ADMIN_EMAIL="…" npm run db:seed
-   ```
-   (Railway also exposes a one-off shell via `railway run` if you install the Railway CLI, which
-   avoids exposing the connection string in your local shell history — either approach works.)
+6. **Generate a public domain** for the web service (the web service, not Postgres — its own
+   **Settings** tab → **Networking** section → **Generate Domain**; this is a different page from the
+   project-level Settings gear icon).
+7. **Run migrations against the Railway database once**, from your machine. The web service's
+   `DATABASE_URL` above uses Postgres's *internal* hostname (`postgres.railway.internal`), which only
+   resolves inside Railway's network — for a one-off run from your own machine you need the *public*
+   one instead:
+   - On the **Postgres** service's own Settings → Networking, enable **Public Networking / TCP Proxy**
+     (warns that the database becomes reachable from the internet, password-protected — fine
+     temporarily, and you can disable it again once migrations are done).
+   - Its Variables tab now has a `DATABASE_PUBLIC_URL` — reveal it (eye icon) to get the real
+     connection string (not the unresolved `${{...}}` template text shown by default).
+   - Run:
+     ```bash
+     DATABASE_URL="<database-public-url>" npm run db:migrate
+     DATABASE_URL="<database-public-url>" ADMIN_NAME="…" ADMIN_EMAIL="…" ADMIN_PIN="1234" npm run create-admin
+     DATABASE_URL="<database-public-url>" ADMIN_EMAIL="…" npm run db:seed
+     ```
+   - Turn Public Networking back off on the Postgres service once these three commands succeed.
+   (Railway also exposes a one-off shell via `railway connect Postgres` if you install and log into the
+   Railway CLI, which tunnels to the private connection without exposing the database publicly at all
+   — the better long-term option if you'll need to run one-off commands like this again.)
 8. **Redeploy** (or it will auto-deploy from your GitHub push). Every subsequent push to the connected
    branch redeploys automatically.
+9. **Verify**: `curl https://<your-domain>/api/health` should return `{"status":"ok","db":"reachable"}`,
+   and `/login` should return `200` (a `500` there almost always means `DATABASE_URL` on the web
+   service is missing/empty — recheck step 4).
 
 ### Deployment checklist
 
@@ -283,4 +318,11 @@ by regression tests in `tests/unit/units.test.ts` and `tests/unit/actions.test.t
   connections under Next.js hot reload," just for an embedded WASM database instead of a connection
   pool. It's a no-op in production (`NODE_ENV=production`, and Postgres via `postgres.js` doesn't have
   this failure mode anyway).
+- Related to the above: don't point **two separate `next dev` processes** (e.g. one started manually
+  and one started by `npm run test:e2e`'s `webServer`, or the app open in two terminals) at the same
+  `.data/local.db` file at once. The `globalThis` fix above only dedupes instances *within* one
+  process — two different OS processes opening the same PGlite file store back-to-back can still hit
+  the same WASM abort, because PGlite's file-based persistence isn't designed for that. Stick to one
+  running `next dev` at a time locally; this has no bearing on Postgres, which handles concurrent
+  connections natively.
 - PWA icons are placeholders (see above) — clearly documented, not final branding.

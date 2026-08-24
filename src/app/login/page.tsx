@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentSession } from "@/lib/session";
-import { LoginForm } from "./LoginForm";
+import { PinLoginForm } from "./PinLoginForm";
 
 export default async function LoginPage({
   searchParams,
@@ -18,9 +18,9 @@ export default async function LoginPage({
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 h-12 w-12 rounded-2xl bg-accent" aria-hidden />
           <h1 className="text-xl font-semibold">Training Tracker</h1>
-          <p className="mt-1 text-sm text-text-muted">Sign in to see today&apos;s session.</p>
+          <p className="mt-1 text-sm text-text-muted">Enter your PIN to see today&apos;s session.</p>
         </div>
-        <LoginForm next={next && next.startsWith("/") ? next : "/today"} />
+        <PinLoginForm next={next && next.startsWith("/") ? next : "/today"} />
       </div>
     </main>
   );

@@ -1,18 +1,12 @@
 import { test, expect } from "@playwright/test";
 import "dotenv/config";
-
-const EMAIL = process.env.ADMIN_EMAIL!;
-const PASSWORD = process.env.ADMIN_PASSWORD!;
+import { ADMIN_PIN, loginWithPin } from "./helpers";
 
 test("log in, view today, log a workout, see updated progress", async ({ page }) => {
-  test.skip(!EMAIL || !PASSWORD, "ADMIN_EMAIL / ADMIN_PASSWORD not set — run npm run create-admin first");
+  test.skip(!ADMIN_PIN, "ADMIN_PIN not set — run npm run create-admin first");
 
   // 1. Log in
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(EMAIL);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: /sign in/i }).click();
-  await page.waitForURL("**/today");
+  await loginWithPin(page, ADMIN_PIN!);
 
   // 2. Today's session is visible
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

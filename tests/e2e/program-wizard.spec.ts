@@ -1,16 +1,10 @@
 import { test, expect } from "@playwright/test";
 import "dotenv/config";
-
-const EMAIL = process.env.ADMIN_EMAIL!;
-const PASSWORD = process.env.ADMIN_PASSWORD!;
+import { ADMIN_PIN, loginWithPin } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
-  test.skip(!EMAIL || !PASSWORD, "ADMIN_EMAIL / ADMIN_PASSWORD not set — run npm run create-admin first");
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(EMAIL);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: /sign in/i }).click();
-  await page.waitForURL("**/today");
+  test.skip(!ADMIN_PIN, "ADMIN_PIN not set — run npm run create-admin first");
+  await loginWithPin(page, ADMIN_PIN!);
 });
 
 test("creates a new blank program through the wizard", async ({ page }) => {

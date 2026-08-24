@@ -2,7 +2,7 @@ import { requireUserId } from "@/lib/session";
 import { getUserWithPreferences } from "@/lib/queries/settings";
 import { Card } from "@/components/ui/Card";
 import { PreferencesForm } from "@/components/settings/PreferencesForm";
-import { ChangePasswordForm } from "@/components/settings/ChangePasswordForm";
+import { ChangePinForm } from "@/components/settings/ChangePinForm";
 import { DeleteAccountSection } from "@/components/settings/DeleteAccountSection";
 import { LogoutButton } from "@/components/nav/LogoutButton";
 
@@ -43,7 +43,7 @@ export default async function SettingsPage() {
       </SectionCard>
 
       <SectionCard title="Security">
-        <ChangePasswordForm />
+        <ChangePinForm />
       </SectionCard>
 
       <SectionCard title="Integrations">
