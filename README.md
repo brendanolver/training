@@ -34,7 +34,7 @@ comparison.
 ## Architecture
 
 - **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript strict**
-- **Tailwind CSS v4** — dark, athletic design system (`src/app/globals.css`)
+- **Tailwind CSS v4** — light, clean athletic design system (`src/app/globals.css`)
 - **Drizzle ORM** + **Drizzle Kit** — version-controlled SQL migrations in `drizzle/migrations`
 - **Postgres** — Railway Postgres in production. Locally, if you don't have Postgres installed, the
   app falls back to an embedded, file-backed engine ([PGlite](https://pglite.dev)) so it runs out of

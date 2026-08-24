@@ -79,7 +79,7 @@ export function SessionCard({
   return (
     <div
       className={`rounded-2xl border p-5 ${
-        highlight ? "border-accent/40 bg-surface-raised shadow-[0_0_0_1px_rgba(214,255,61,0.08)]" : "border-border bg-surface-raised"
+        highlight ? "border-accent/40 bg-surface-raised shadow-[0_0_0_1px_rgba(77,124,15,0.08)]" : "border-border bg-surface-raised"
       }`}
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">

@@ -27,7 +27,7 @@ export function WeeklyDistanceChart({ weeks }: { weeks: WeekBar[] }) {
                 width={12}
                 height={plannedH}
                 rx={2}
-                className="fill-border"
+                className="fill-text-muted/35"
               />
               <rect
                 x={groupX + 20}
@@ -46,7 +46,7 @@ export function WeeklyDistanceChart({ weeks }: { weeks: WeekBar[] }) {
       </svg>
       <div className="mt-1 flex items-center gap-4 text-xs text-text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-sm bg-border" /> Planned
+          <span className="h-2 w-2 rounded-sm bg-text-muted/35" /> Planned
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-sm bg-accent" /> Actual
