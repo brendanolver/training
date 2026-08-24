@@ -276,4 +276,11 @@ by regression tests in `tests/unit/units.test.ts` and `tests/unit/actions.test.t
   own WASM/data assets via `import.meta.url` at runtime, which breaks under both Turbopack's and
   Webpack's default bundling. This only matters for the local embedded-DB fallback; it has no effect
   when `DATABASE_URL` points at real Postgres.
+- `src/db/index.ts` caches the database client on `globalThis` in development. Without it, every hot
+  reload re-evaluates the module and spins up a *new* PGlite WASM instance while the old one lingers
+  in the same Node process — which reliably crashes PGlite's WASM heap (`RuntimeError: Aborted()`)
+  after enough reloads. This is the same well-known class of bug as "Prisma Client creates too many
+  connections under Next.js hot reload," just for an embedded WASM database instead of a connection
+  pool. It's a no-op in production (`NODE_ENV=production`, and Postgres via `postgres.js` doesn't have
+  this failure mode anyway).
 - PWA icons are placeholders (see above) — clearly documented, not final branding.

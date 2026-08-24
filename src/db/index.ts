@@ -30,5 +30,19 @@ function createDb() {
   return drizzlePglite(client, { schema });
 }
 
-export const db = createDb();
+// In Next.js dev mode, edits elsewhere can cause this module to be re-evaluated
+// on hot reload without the previous Node process exiting. Without caching the
+// instance on `globalThis`, that creates a new PGlite/postgres client (and, for
+// PGlite specifically, a new WASM instance) on every reload while the old one
+// lingers — which reliably crashes PGlite's WASM heap after enough reloads.
+// This mirrors the standard Next.js "hot-reload singleton" pattern (the same
+// issue affects Prisma's client for the same reason).
+const globalForDb = globalThis as unknown as { __trainingTrackerDb?: ReturnType<typeof createDb> };
+
+export const db = globalForDb.__trainingTrackerDb ?? createDb();
+
+if (process.env.NODE_ENV !== "production") {
+  globalForDb.__trainingTrackerDb = db;
+}
+
 export type Database = typeof db;
