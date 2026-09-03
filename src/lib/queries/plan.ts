@@ -10,6 +10,7 @@ export async function getProgramSessionsInRange(programId: string, start: string
       gte(schema.plannedSessions.scheduledDate, start),
       lte(schema.plannedSessions.scheduledDate, end),
     ),
+    with: { workoutLogs: true },
     orderBy: (t, { asc }) => asc(t.scheduledDate),
   });
 }
@@ -17,6 +18,7 @@ export async function getProgramSessionsInRange(programId: string, start: string
 export async function getAllProgramSessions(programId: string) {
   return db.query.plannedSessions.findMany({
     where: eq(schema.plannedSessions.programId, programId),
+    with: { workoutLogs: true },
     orderBy: (t, { asc }) => asc(t.scheduledDate),
   });
 }

@@ -34,6 +34,7 @@ export async function getProgramDetail(userId: string, programId: string) {
 
   const sessions = await db.query.plannedSessions.findMany({
     where: eq(schema.plannedSessions.programId, programId),
+    with: { workoutLogs: true },
     orderBy: (t, { asc }) => asc(t.scheduledDate),
   });
 

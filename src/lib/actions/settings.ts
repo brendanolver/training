@@ -8,6 +8,9 @@ import { requireUserId, getCurrentSession } from "@/lib/session";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { getUserTimezone } from "@/lib/queries/today";
+import { getTrainingSummaryData } from "@/lib/queries/report";
+import { buildTrainingSummaryMarkdown } from "@/lib/reports/trainingSummary";
 
 const preferencesSchema = z.object({
   timezone: z.string().min(1),
@@ -88,6 +91,13 @@ export async function changePasswordAction(
   } catch {
     return { error: "Current password is incorrect." };
   }
+}
+
+export async function exportCoachSummaryAction(): Promise<string> {
+  const userId = await requireUserId();
+  const timezone = await getUserTimezone(userId);
+  const data = await getTrainingSummaryData(userId);
+  return buildTrainingSummaryMarkdown(data, timezone);
 }
 
 export async function exportDataAction(): Promise<string> {

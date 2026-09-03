@@ -57,8 +57,18 @@ export default async function SettingsPage() {
       </SectionCard>
 
       <SectionCard title="Data export">
-        <p className="mb-3 text-sm text-text-muted">Download all of your programs, sessions, and workout logs.</p>
-        <div className="flex gap-3">
+        <p className="mb-3 text-sm text-text-muted">
+          Download your training data — the coach summary is a single readable file with your goal, progress
+          metrics, and full planned-vs-actual session history, meant for pasting into ChatGPT or another AI for
+          feedback.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <a
+            href="/api/export?format=markdown"
+            className="inline-flex h-11 items-center justify-center rounded-xl border border-accent/40 bg-surface-inset px-4 text-sm font-medium text-accent transition-standard hover:border-accent"
+          >
+            Coach summary (.md)
+          </a>
           <a
             href="/api/export?format=json"
             className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-surface-inset px-4 text-sm font-medium text-text transition-standard hover:border-text-muted"

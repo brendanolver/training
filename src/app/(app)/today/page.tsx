@@ -45,7 +45,7 @@ export default async function TodayPage() {
   const logsForSessions = relevantIds.length
     ? await db.query.workoutLogs.findMany({ where: inArray(schema.workoutLogs.plannedSessionId, relevantIds) })
     : [];
-  const logIdBySessionId = new Map(logsForSessions.map((l) => [l.plannedSessionId as string, l.id]));
+  const logBySessionId = new Map(logsForSessions.map((l) => [l.plannedSessionId as string, l]));
 
   const daysToEvent = program.eventGoal?.eventDate ? daysBetween(today, program.eventGoal.eventDate) : null;
   const goalText = program.eventGoal
@@ -91,7 +91,7 @@ export default async function TodayPage() {
                 key={session.id}
                 session={session}
                 highlight
-                workoutLogId={logIdBySessionId.get(session.id)}
+                workoutLog={logBySessionId.get(session.id)}
               />
             ))}
           </div>

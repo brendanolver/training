@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SessionTypeBadge, StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CheckIcon, SkipIcon, RescheduleIcon } from "@/components/ui/icons";
-import { formatDistanceKm, formatDuration, formatPaceRange } from "@/lib/units";
+import { formatDistanceKm, formatDuration, formatPaceRange, formatPace, calculatePaceSecondsPerKm } from "@/lib/units";
 import { completeSessionAction, skipSessionAction, rescheduleSessionAction } from "@/lib/actions/sessions";
 
 const STEP_TYPE_LABEL: Record<string, string> = {
@@ -24,6 +24,18 @@ interface Step {
   targetEffort: string | null;
   repeatCount: number | null;
   notes: string | null;
+}
+
+interface WorkoutLogForCard {
+  id: string;
+  distanceMeters: number | null;
+  durationSeconds: number | null;
+  avgHeartRateBpm: number | null;
+  maxHeartRateBpm: number | null;
+  rpe: string | number | null;
+  notes: string | null;
+  hasPain: boolean;
+  painNotes: string | null;
 }
 
 interface SessionForCard {
@@ -64,14 +76,47 @@ function StepRow({ step }: { step: Step }) {
   );
 }
 
+function ActualBlock({ log }: { log: WorkoutLogForCard }) {
+  const pace = calculatePaceSecondsPerKm(log.durationSeconds, log.distanceMeters);
+  return (
+    <div className="rounded-xl border border-border bg-surface-inset p-3">
+      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-text-muted">Actual</p>
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        {log.distanceMeters ? (
+          <span className="text-xl font-semibold tabular-nums">{formatDistanceKm(log.distanceMeters)}</span>
+        ) : null}
+        {log.durationSeconds ? (
+          <span className="text-xl font-semibold tabular-nums">{formatDuration(log.durationSeconds)}</span>
+        ) : null}
+        {pace ? (
+          <span className="text-sm text-text-muted">
+            <span className="font-mono text-accent">{formatPace(pace)}</span>
+          </span>
+        ) : null}
+      </div>
+      {log.avgHeartRateBpm || log.rpe != null ? (
+        <p className="mt-1.5 text-sm text-text-muted">
+          {log.avgHeartRateBpm ? `${log.avgHeartRateBpm} bpm avg HR` : null}
+          {log.avgHeartRateBpm && log.rpe != null ? " · " : null}
+          {log.rpe != null ? `RPE ${log.rpe}/10` : null}
+        </p>
+      ) : null}
+      {log.notes ? <p className="mt-1.5 text-sm text-text-muted italic">{log.notes}</p> : null}
+      {log.hasPain ? (
+        <p className="mt-1.5 text-sm text-danger">Pain noted{log.painNotes ? `: ${log.painNotes}` : ""}</p>
+      ) : null}
+    </div>
+  );
+}
+
 export function SessionCard({
   session,
   highlight = false,
-  workoutLogId,
+  workoutLog,
 }: {
   session: SessionForCard;
   highlight?: boolean;
-  workoutLogId?: string;
+  workoutLog?: WorkoutLogForCard;
 }) {
   const pace = formatPaceRange(session.targetPaceMinSecondsPerKm, session.targetPaceMaxSecondsPerKm);
   const isActionable = session.status === "planned" || session.status === "rescheduled";
@@ -187,12 +232,13 @@ export function SessionCard({
           </div>
         </div>
       ) : session.status === "completed" ? (
-        <div className="mt-5">
+        <div className="mt-5 flex flex-col gap-3">
+          {workoutLog ? <ActualBlock log={workoutLog} /> : null}
           <Link
-            href={workoutLogId ? `/log?logId=${workoutLogId}` : `/log?sessionId=${session.id}`}
+            href={workoutLog ? `/log?logId=${workoutLog.id}` : `/log?sessionId=${session.id}`}
             className="text-sm font-medium text-accent hover:underline"
           >
-            {workoutLogId ? "View / edit logged workout →" : "Add workout details →"}
+            {workoutLog ? "View / edit logged workout →" : "Add workout details →"}
           </Link>
         </div>
       ) : session.status === "skipped" ? (

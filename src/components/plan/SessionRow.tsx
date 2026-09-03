@@ -2,6 +2,11 @@ import Link from "next/link";
 import { SessionTypeBadge, StatusBadge } from "@/components/ui/Badge";
 import { formatDistanceKm, formatDuration } from "@/lib/units";
 
+interface RowWorkoutLog {
+  distanceMeters: number | null;
+  durationSeconds: number | null;
+}
+
 interface RowSession {
   id: string;
   title: string;
@@ -11,9 +16,12 @@ interface RowSession {
   isOptional: boolean;
   plannedDistanceMeters: number | null;
   plannedDurationSeconds: number | null;
+  workoutLogs?: RowWorkoutLog[];
 }
 
 export function SessionRow({ session }: { session: RowSession }) {
+  const actual = session.status === "completed" ? session.workoutLogs?.[0] : undefined;
+
   return (
     <Link
       href={`/plan/${session.id}`}
@@ -29,9 +37,22 @@ export function SessionRow({ session }: { session: RowSession }) {
           <StatusBadge status={session.status} />
         </div>
       </div>
-      <div className="shrink-0 text-right text-sm font-medium tabular-nums text-text-muted">
-        {session.plannedDistanceMeters ? <p>{formatDistanceKm(session.plannedDistanceMeters)}</p> : null}
-        {session.plannedDurationSeconds ? <p>{formatDuration(session.plannedDurationSeconds)}</p> : null}
+      <div className="shrink-0 text-right text-sm font-medium tabular-nums">
+        {actual ? (
+          <>
+            <p className="text-text-muted">
+              Planned: {[session.plannedDistanceMeters ? formatDistanceKm(session.plannedDistanceMeters) : null, session.plannedDurationSeconds ? formatDuration(session.plannedDurationSeconds) : null].filter(Boolean).join(" / ") || "—"}
+            </p>
+            <p className="text-success">
+              Actual: {[actual.distanceMeters ? formatDistanceKm(actual.distanceMeters) : null, actual.durationSeconds ? formatDuration(actual.durationSeconds) : null].filter(Boolean).join(" / ") || "logged"}
+            </p>
+          </>
+        ) : (
+          <>
+            {session.plannedDistanceMeters ? <p className="text-text-muted">{formatDistanceKm(session.plannedDistanceMeters)}</p> : null}
+            {session.plannedDurationSeconds ? <p className="text-text-muted">{formatDuration(session.plannedDurationSeconds)}</p> : null}
+          </>
+        )}
       </div>
     </Link>
   );

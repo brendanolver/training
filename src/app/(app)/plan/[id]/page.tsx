@@ -30,7 +30,7 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
         Back to plan
       </Link>
 
-      <SessionCard session={session} highlight workoutLogId={workoutLog?.id} />
+      <SessionCard session={session} highlight workoutLog={workoutLog} />
 
       <div className="mt-2 flex items-center justify-between border-t border-border pt-4">
         <Button href={`/plan/${id}/edit`} variant="secondary">

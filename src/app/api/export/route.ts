@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/session";
-import { exportDataAction } from "@/lib/actions/settings";
+import { exportDataAction, exportCoachSummaryAction } from "@/lib/actions/settings";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
@@ -12,8 +12,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const format = request.nextUrl.searchParams.get("format") === "csv" ? "csv" : "json";
+  const formatParam = request.nextUrl.searchParams.get("format");
+  const format = formatParam === "csv" ? "csv" : formatParam === "markdown" ? "markdown" : "json";
   const date = new Date().toISOString().slice(0, 10);
+
+  if (format === "markdown") {
+    const markdown = await exportCoachSummaryAction();
+    return new NextResponse(markdown, {
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        "Content-Disposition": `attachment; filename="training-tracker-summary-${date}.md"`,
+      },
+    });
+  }
 
   if (format === "json") {
     const json = await exportDataAction();
