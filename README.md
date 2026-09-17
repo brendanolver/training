@@ -269,6 +269,65 @@ placeholder itself.
   the Railway `DATABASE_URL` directly — this app doesn't need its own backup tooling since it stores
   nothing outside Postgres.
 
+## Backing up Railway Postgres before a data-mutation script
+
+Any one-off script that writes to the live database (like `update-melbourne-schedule.ts` below) can
+irreversibly change real data if something goes wrong. Take a backup first:
+
+1. **Fastest — Railway's built-in backup**: open the Postgres service → **Backups** tab → **Create
+   Backup**. Railway keeps it as a restorable snapshot; use **Restore** on that same tab to roll back if
+   needed. This is the recommended option — no local tooling required.
+2. **Manual — `pg_dump`**: with `psql`/`pg_dump` installed locally,
+   ```bash
+   pg_dump "$RAILWAY_DATABASE_URL" -Fc -f "backup-$(date +%Y%m%d-%H%M%S).dump"
+   ```
+   using the Postgres service's connection string (see below for where to find it). Restore with
+   `pg_restore -d "$RAILWAY_DATABASE_URL" backup-....dump` if needed.
+3. **App-level export**: Settings → Data export (JSON) is a readable fallback of the affected user's
+   data, but it isn't a substitute for a real database backup — it can't restore foreign-key
+   relationships or other users' data.
+
+Do this before running any script with `--apply` against Railway's `DATABASE_URL`, not just the one
+below.
+
+## Applying the September 2026 schedule revision
+
+`scripts/update-melbourne-schedule.ts` applies the 18 Sep – 10 Oct return-to-training schedule revision
+(reduced long-run distances, a revised weekly cadence, illness recovery) to the owner's existing
+**Melbourne Half Marathon 2026** program, and separately syncs the reusable system template so a fresh
+database seeds the same revision. Full details are in the script's own header comment; the short version:
+
+- It matches the program by owner + program name + linked event (name and date) — never a hardcoded row
+  id — and refuses to run if that match is ambiguous.
+- It only ever writes to `planned_sessions` rows still in `status = 'planned'`. Anything already
+  completed, skipped, or rescheduled (the entire 12–17 Sep illness period, and the 17 Sep completed
+  workout) is read and reported on, never written to.
+- It's idempotent: a session whose fields already match the revision is left alone, so running it twice
+  is a no-op the second time — safe to re-run if you're unsure whether it already applied.
+- It **defaults to a dry run** that only prints the before/after diff. Nothing is written without
+  `--apply`.
+
+```bash
+# 1. Dry run against local dev (safe, no --apply, no credentials needed beyond your local .env)
+npm run update-melbourne-schedule
+
+# 2. Once you're satisfied with the diff, apply it locally
+npm run update-melbourne-schedule -- --apply
+
+# 3. Against Railway: back up first (see above), then temporarily point DATABASE_URL at the
+#    Postgres service's *public* connection string (Settings → Networking → enable the TCP
+#    proxy on the Postgres service, as in the deployment steps above), and dry-run first:
+DATABASE_URL="<railway-postgres-public-url>" ADMIN_EMAIL="you@example.com" \
+  npx tsx scripts/update-melbourne-schedule.ts
+
+# 4. Only after reviewing that diff, apply it:
+DATABASE_URL="<railway-postgres-public-url>" ADMIN_EMAIL="you@example.com" \
+  npx tsx scripts/update-melbourne-schedule.ts --apply
+
+# 5. Turn the Postgres TCP proxy back off (Settings → Networking) once you're done —
+#    the app itself only ever needs the internal DATABASE_URL.
+```
+
 ## Future Strava integration (design, not implemented)
 
 `integration_connections` already has the shape a real integration needs: `provider` (currently only

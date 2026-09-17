@@ -86,18 +86,6 @@ function fridayStrength(dayOffset: number, weekNumber: number): SeedSession {
   };
 }
 
-function fridayTaperMobility(dayOffset: number, weekNumber: number): SeedSession {
-  return {
-    dayOffset,
-    weekNumber,
-    title: "Light mobility (race taper)",
-    sessionType: "mobility",
-    plannedDurationSeconds: 20 * 60,
-    outdoorInstructions: "20 min: gentle mobility, hips and calves, easy core activation. No heavy loading this week.",
-    notes: "Taper adjustment — swapped from the usual strength session to stay fresh for race day.",
-  };
-}
-
 function cycleClass(dayOffset: number, weekNumber: number, minutes = 45): SeedSession {
   return {
     dayOffset,
@@ -107,16 +95,6 @@ function cycleClass(dayOffset: number, weekNumber: number, minutes = 45): SeedSe
     plannedDurationSeconds: minutes * 60,
     outdoorInstructions: `${minutes} min indoor cycle class, moderate steady effort.`,
     notes: "Low-impact aerobic work to support running volume without extra pounding.",
-  };
-}
-
-function raceWeekSaturdayRest(dayOffset: number, weekNumber: number): SeedSession {
-  return {
-    dayOffset,
-    weekNumber,
-    title: "Rest day (pre-race)",
-    sessionType: "rest",
-    notes: "Full rest the day before the race. Hydrate, eat normally, lay out race kit.",
   };
 }
 
@@ -282,49 +260,240 @@ const week5Quality = qualityWorkout({
   ],
 });
 
-const week6Quality = qualityWorkout({
-  dayOffset: 37,
+// --- Revised 18 Sep – 10 Oct return-to-training schedule (dayOffset 32–54) ---
+// Superseded after a mid-September cold/flu (skipped 12–16 Sep, resumed 17 Sep).
+// Cadence from here to race week: Mon cycle, Tue run, Wed cycle, Thu run,
+// Fri weights, Sat optional cycle/rest, Sun long run. Race day (dayOffset 55,
+// 11 Oct) is unchanged — see the `longRun({ isRace: true, ... })` entry below.
+
+const returnToRunningLongRun = {
+  dayOffset: 34,
+  weekNumber: 5,
+  title: "Return-to-running long run",
+  sessionType: "run",
+  runSubtype: "long",
+  plannedDistanceMeters: 11000,
+  targetPaceMinSecondsPerKm: PACE.longMin, // 6:15
+  targetPaceMaxSecondsPerKm: PACE.longMax, // 6:40
+  outdoorInstructions:
+    "11 km, genuinely easy — acceptable range 10–12 km, do not exceed 12 km. Steady at 6:15–6:40/km.",
+  treadmillInstructions: "11 km at 1% incline, genuinely easy, 6:15–6:40/km. Do not exceed 12 km.",
+  notes:
+    "Target RPE 4–5. Stop for unusual fatigue, dizziness, chest discomfort, abnormal breathlessness or returning illness symptoms.",
+  steps: [
+    { stepType: "warmup", durationSeconds: 300, notes: "Easy start, settle into rhythm" },
+    {
+      stepType: "work",
+      distanceMeters: 11000,
+      targetPaceMinSecondsPerKm: PACE.longMin,
+      targetPaceMaxSecondsPerKm: PACE.longMax,
+      notes: "Genuinely easy — acceptable range 10–12 km",
+    },
+    { stepType: "cooldown", durationSeconds: 300, notes: "Walk it out" },
+  ],
+} satisfies SeedSession;
+
+const controlledIntervals = {
+  dayOffset: 36,
   weekNumber: 6,
-  title: "3 × 2 km @ pace",
-  outdoorInstructions: "Warm up, then 3 × 2 km at 5:30–5:35/km with 3 min recovery jog. Cool down.",
-  treadmillInstructions: "Same structure on the treadmill — 3 × 2 km @ 5:30–5:35/km, 3 min easy jog between.",
+  title: "3 × 1.5 km controlled goal-pace intervals",
+  sessionType: "run",
+  runSubtype: "intervals",
+  outdoorInstructions:
+    "Warm up 1.5 km easy, then 3 × 1.5 km at 5:35–5:40/km with 3 min easy jog recovery. Cool down 1–1.5 km easy. Complete only if fully recovered — convert to an easy 5–6 km run if energy is unusually low.",
+  treadmillInstructions:
+    "Same structure on the treadmill — 1.5 km warm up, 3 × 1.5 km @ 5:35–5:40/km, 3 min easy jog recovery, 1–1.5 km cool down.",
+  notes:
+    "Target RPE 6–7. Finish feeling capable of another repetition — controlled, not maximal. Convert to an easy 5–6 km run if energy is unusually low.",
   steps: [
-    WARMUP(),
+    { stepType: "warmup", distanceMeters: 1500, targetPaceMinSecondsPerKm: 385, targetPaceMaxSecondsPerKm: 410, notes: "Easy, settle in" },
     { stepType: "repeat", repeatCount: 3, notes: "Repeat work + recovery 3 times" },
-    { stepType: "work", distanceMeters: 2000, targetPaceMinSecondsPerKm: 330, targetPaceMaxSecondsPerKm: 335, notes: "Strong, controlled" },
-    { stepType: "recovery", durationSeconds: 180, targetPaceMinSecondsPerKm: PACE.recoveryMin, targetPaceMaxSecondsPerKm: PACE.recoveryMax, notes: "Easy jog" },
-    COOLDOWN(),
+    { stepType: "work", distanceMeters: 1500, targetPaceMinSecondsPerKm: 335, targetPaceMaxSecondsPerKm: 340, notes: "Controlled goal-pace effort" },
+    { stepType: "recovery", durationSeconds: 180, targetPaceMinSecondsPerKm: PACE.recoveryMin, targetPaceMaxSecondsPerKm: PACE.recoveryMax, notes: "Easy jogging" },
+    { stepType: "cooldown", distanceMeters: 1250, targetPaceMinSecondsPerKm: PACE.recoveryMin, targetPaceMaxSecondsPerKm: PACE.recoveryMax, notes: "Easy, 1–1.5 km" },
   ],
-});
+} satisfies SeedSession;
 
-const week7Quality = qualityWorkout({
-  dayOffset: 44,
+const finalLongRunWithNutrition = {
+  dayOffset: 41,
+  weekNumber: 6,
+  title: "Final major long run and race-nutrition rehearsal",
+  sessionType: "run",
+  runSubtype: "long",
+  plannedDistanceMeters: 16000,
+  targetPaceMinSecondsPerKm: 370, // 6:10
+  targetPaceMaxSecondsPerKm: 395, // 6:35
+  outdoorInstructions:
+    "16 km at 6:10–6:35/km. Optional extension to 17 km only if fully recovered and feeling controlled. Practise race breakfast, hydration and intended race nutrition. Do not turn this into a time trial.",
+  treadmillInstructions: "16 km at 1% incline, 6:10–6:35/km. Optional extension to 17 km only if fully recovered.",
+  notes: "Target RPE 4–6. Race-nutrition rehearsal — practise exact race-day fuelling.",
+  steps: [
+    { stepType: "warmup", durationSeconds: 300, notes: "Easy start" },
+    {
+      stepType: "work",
+      distanceMeters: 16000,
+      targetPaceMinSecondsPerKm: 370,
+      targetPaceMaxSecondsPerKm: 395,
+      notes: "Controlled — optional extension to 17 km only if fully recovered",
+    },
+    { stepType: "cooldown", durationSeconds: 300, notes: "Walk it out" },
+  ],
+} satisfies SeedSession;
+
+const goalPaceSixKm = {
+  dayOffset: 43,
   weekNumber: 7,
-  title: "6 km @ goal pace",
+  title: "6 km at half-marathon goal pace",
+  sessionType: "run",
+  runSubtype: "goal_pace",
   plannedDistanceMeters: 6000,
-  outdoorInstructions: "Warm up, then 6 km continuous at 5:38–5:42/km — race-pace rehearsal. Cool down.",
-  treadmillInstructions: "Warm up, then 6 km at 5:38–5:42/km, 1% incline. Cool down.",
+  outdoorInstructions:
+    "Warm up 1.5–2 km easy, then 6 km at 5:38–5:42/km. Cool down 1–1.5 km easy. Controlled race-pace rehearsal, not an all-out test.",
+  treadmillInstructions: "Same structure on the treadmill — 1.5–2 km warm up, 6 km @ 5:38–5:42/km, 1–1.5 km cool down.",
+  notes: "Target RPE 6–7. Controlled race-pace rehearsal, not an all-out test.",
   steps: [
-    WARMUP(),
+    { stepType: "warmup", distanceMeters: 1750, targetPaceMinSecondsPerKm: 385, targetPaceMaxSecondsPerKm: 410, notes: "Easy, 1.5–2 km" },
     { stepType: "work", distanceMeters: 6000, targetPaceMinSecondsPerKm: PACE.goalMin, targetPaceMaxSecondsPerKm: PACE.goalMax, notes: "Even, race-effort pacing" },
-    COOLDOWN(),
+    { stepType: "cooldown", distanceMeters: 1250, targetPaceMinSecondsPerKm: PACE.recoveryMin, targetPaceMaxSecondsPerKm: PACE.recoveryMax, notes: "Easy, 1–1.5 km" },
   ],
-});
+} satisfies SeedSession;
 
-const raceWeekQuality = qualityWorkout({
-  dayOffset: 51,
-  weekNumber: 8,
-  title: "2 km @ goal pace (shakeout)",
-  plannedDistanceMeters: 2000,
-  outdoorInstructions: "Short warm up, then 2 km at 5:38–5:42/km to prime the legs. Easy cool down.",
-  treadmillInstructions: "Short warm up, then 2 km at 5:38–5:42/km, 1% incline. Easy cool down.",
-  notes: "Taper primer — keep it light, this is about rhythm, not fitness.",
+const taperLongRun = {
+  dayOffset: 48,
+  weekNumber: 7,
+  title: "Taper long run",
+  sessionType: "run",
+  runSubtype: "long",
+  plannedDistanceMeters: 11000,
+  targetPaceMinSecondsPerKm: 370,
+  targetPaceMaxSecondsPerKm: 395,
+  outdoorInstructions:
+    "11 km, comfortable and controlled throughout — acceptable range 10–12 km, at 6:10–6:35/km. Do not add a progressive finish.",
+  treadmillInstructions: "11 km at 1% incline, comfortable and controlled, 6:10–6:35/km. No progressive finish.",
+  notes: "Target RPE 4–5. Taper week — no progressive finish, no time trial. Deliberately not the 18 km originally planned here.",
   steps: [
-    { stepType: "warmup", durationSeconds: 480, targetPaceMinSecondsPerKm: PACE.easyMin, targetPaceMaxSecondsPerKm: PACE.easyMax },
-    { stepType: "work", distanceMeters: 2000, targetPaceMinSecondsPerKm: PACE.goalMin, targetPaceMaxSecondsPerKm: PACE.goalMax, notes: "Relaxed race-pace rhythm" },
-    { stepType: "cooldown", durationSeconds: 480, targetPaceMinSecondsPerKm: PACE.recoveryMin, targetPaceMaxSecondsPerKm: PACE.recoveryMax },
+    { stepType: "warmup", durationSeconds: 300, notes: "Easy start" },
+    {
+      stepType: "work",
+      distanceMeters: 11000,
+      targetPaceMinSecondsPerKm: 370,
+      targetPaceMaxSecondsPerKm: 395,
+      notes: "Comfortable and controlled — acceptable range 10–12 km",
+    },
+    { stepType: "cooldown", durationSeconds: 300, notes: "Walk it out" },
   ],
-});
+} satisfies SeedSession;
+
+const raceWeekShakeout = {
+  dayOffset: 50,
+  weekNumber: 8,
+  title: "Race-week goal-pace shakeout",
+  sessionType: "run",
+  runSubtype: "goal_pace",
+  plannedDistanceMeters: 4500, // ~4–5 km total (warm-up + work + cool-down)
+  outdoorInstructions:
+    "Warm up 1.5 km easy, then 2 km at 5:38–5:42/km. Cool down 1–1.5 km easy — total approximately 4–5 km. Finish feeling fresh and controlled.",
+  treadmillInstructions: "Same structure on the treadmill — 1.5 km warm up, 2 km @ 5:38–5:42/km, 1–1.5 km cool down.",
+  notes: "Target RPE 5–6. Finish feeling fresh and controlled.",
+  steps: [
+    { stepType: "warmup", distanceMeters: 1500, targetPaceMinSecondsPerKm: 385, targetPaceMaxSecondsPerKm: 410, notes: "Easy" },
+    { stepType: "work", distanceMeters: 2000, targetPaceMinSecondsPerKm: PACE.goalMin, targetPaceMaxSecondsPerKm: PACE.goalMax, notes: "Relaxed race-pace rhythm" },
+    { stepType: "cooldown", distanceMeters: 1250, targetPaceMinSecondsPerKm: PACE.recoveryMin, targetPaceMaxSecondsPerKm: PACE.recoveryMax, notes: "Easy, 1–1.5 km" },
+  ],
+} satisfies SeedSession;
+
+const optionalPreRaceJog = {
+  dayOffset: 52,
+  weekNumber: 8,
+  title: "Optional pre-race recovery jog",
+  sessionType: "run",
+  runSubtype: "recovery",
+  isOptional: true,
+  plannedDistanceMeters: 3000,
+  targetPaceMinSecondsPerKm: 395, // 6:35
+  targetPaceMaxSecondsPerKm: 420, // 7:00
+  outdoorInstructions:
+    "3 km at 6:35–7:00/km, or complete rest — both are equally acceptable. Do not run faster than the target range.",
+  treadmillInstructions: "3 km at 1% incline, 6:35–7:00/km, or complete rest.",
+  notes: "Target RPE 2–3.",
+  steps: [
+    { stepType: "work", distanceMeters: 3000, targetPaceMinSecondsPerKm: 395, targetPaceMaxSecondsPerKm: 420, notes: "Easy — or rest instead" },
+  ],
+} satisfies SeedSession;
+
+function returnCycle(params: {
+  dayOffset: number;
+  weekNumber: number;
+  title: string;
+  minutes: number;
+  rangeText: string;
+  rpeText: string;
+  instructions: string;
+  isOptional?: boolean;
+}): SeedSession {
+  return {
+    dayOffset: params.dayOffset,
+    weekNumber: params.weekNumber,
+    title: params.title,
+    sessionType: "cycle",
+    isOptional: params.isOptional ?? false,
+    plannedDurationSeconds: params.minutes * 60,
+    outdoorInstructions: `${params.rangeText}. ${params.instructions}`,
+    notes: `Target RPE ${params.rpeText}.`,
+  };
+}
+
+function returnStrength(params: {
+  dayOffset: number;
+  weekNumber: number;
+  title: string;
+  minutes: number;
+  rangeText: string;
+  rpeText: string;
+  instructions: string;
+}): SeedSession {
+  return {
+    dayOffset: params.dayOffset,
+    weekNumber: params.weekNumber,
+    title: params.title,
+    sessionType: "strength",
+    plannedDurationSeconds: params.minutes * 60,
+    outdoorInstructions: `${params.rangeText}. ${params.instructions}`,
+    notes: `Target RPE ${params.rpeText}.`,
+  };
+}
+
+function returnEasyRun(params: {
+  dayOffset: number;
+  weekNumber: number;
+  km: number;
+  rangeText: string;
+}): SeedSession {
+  const distanceMeters = params.km * 1000;
+  return {
+    dayOffset: params.dayOffset,
+    weekNumber: params.weekNumber,
+    title: "Easy recovery run",
+    sessionType: "run",
+    runSubtype: "recovery",
+    isOptional: true,
+    plannedDistanceMeters: distanceMeters,
+    targetPaceMinSecondsPerKm: 380, // 6:20
+    targetPaceMaxSecondsPerKm: 410, // 6:50
+    outdoorInstructions: `${params.km} km, genuinely easy — acceptable range ${params.rangeText}, at 6:20–6:50/km. Rest instead if fatigue is present.`,
+    treadmillInstructions: `${params.km} km at 1% incline, genuinely easy, 6:20–6:50/km.`,
+    notes: "Target RPE 3–4. This must remain genuinely easy.",
+    steps: [
+      {
+        stepType: "work",
+        distanceMeters,
+        targetPaceMinSecondsPerKm: 380,
+        targetPaceMaxSecondsPerKm: 410,
+        notes: `Genuinely easy — acceptable range ${params.rangeText}`,
+      },
+    ],
+  };
+}
 
 // --- Full 8-week program ---
 
@@ -370,50 +539,152 @@ export const MELBOURNE_HALF_TEMPLATE_SESSIONS: SeedSession[] = [
   cycleClass(29, 5),
   week5Quality,
   thursdayOptionalRecovery(31, 5, 4),
-  fridayStrength(32, 5),
-  cycleClass(33, 5),
-  longRun({ dayOffset: 34, weekNumber: 5, title: "Long run", km: 15 }),
-
-  // Week 6 (Mon 21 Sep – Sun 27 Sep)
-  mondayEasy(35, 6, 6),
-  cycleClass(36, 6),
-  week6Quality,
-  thursdayOptionalRecovery(38, 6, 4),
-  fridayStrength(39, 6),
-  cycleClass(40, 6),
-  longRun({
-    dayOffset: 41,
-    weekNumber: 6,
-    title: "Long run + race nutrition rehearsal",
-    km: 17,
-    notes: "Race nutrition rehearsal: practice exact race-day gels/fluids and timing on this run.",
+  returnStrength({
+    dayOffset: 32,
+    weekNumber: 5,
+    title: "Light return-to-training strength",
+    minutes: 30,
+    rangeText: "25–35 min",
+    rpeText: "4–5",
+    instructions:
+      "Keep leg work light. Do not train to failure. Skip the session if unusual fatigue or illness symptoms return.",
   }),
+  returnCycle({
+    dayOffset: 33,
+    weekNumber: 5,
+    title: "Optional easy cycle or rest",
+    minutes: 25,
+    rangeText: "20–30 min",
+    rpeText: "3–4",
+    isOptional: true,
+    instructions: "Remain at conversational effort, or full rest. Skip if tired or if any illness symptoms return.",
+  }),
+  returnToRunningLongRun,
+
+  // Week 6 (Mon 21 Sep – Sun 27 Sep) — revised return-to-training cadence:
+  // Mon cycle, Tue run, Wed cycle, Thu run, Fri weights, Sat optional cycle/rest, Sun long run.
+  returnCycle({
+    dayOffset: 35,
+    weekNumber: 6,
+    title: "Controlled cycle class",
+    minutes: 42,
+    rangeText: "40–45 min",
+    rpeText: "4–5",
+    instructions: "Aerobic and controlled. Avoid high-intensity efforts following Sunday's long run.",
+  }),
+  controlledIntervals,
+  returnCycle({
+    dayOffset: 37,
+    weekNumber: 6,
+    title: "Easy aerobic cycle",
+    minutes: 42,
+    rangeText: "40–45 min",
+    rpeText: "4–5",
+    instructions: "Keep this controlled following Tuesday's quality run.",
+  }),
+  returnEasyRun({ dayOffset: 38, weekNumber: 6, km: 5, rangeText: "4–6 km" }),
+  returnStrength({
+    dayOffset: 39,
+    weekNumber: 6,
+    title: "Light runner-focused strength",
+    minutes: 35,
+    rangeText: "30–40 min",
+    rpeText: "5",
+    instructions: "No training to failure and no unusually heavy leg exercises.",
+  }),
+  returnCycle({
+    dayOffset: 40,
+    weekNumber: 6,
+    title: "Optional easy cycle or rest",
+    minutes: 35,
+    rangeText: "30–40 min",
+    rpeText: "3–4",
+    isOptional: true,
+    instructions: "Skip if the legs feel tired before Sunday's long run.",
+  }),
+  finalLongRunWithNutrition,
 
   // Week 7 (Mon 28 Sep – Sun 4 Oct)
-  mondayEasy(42, 7, 6),
-  cycleClass(43, 7),
-  week7Quality,
-  thursdayOptionalRecovery(45, 7, 4),
-  fridayStrength(46, 7),
-  cycleClass(47, 7),
-  longRun({
-    dayOffset: 48,
+  returnCycle({
+    dayOffset: 42,
     weekNumber: 7,
-    title: "Long run, progressive finish",
-    km: 18,
-    notes: "Final 5 km progressing toward 5:50–6:00/km if it feels controlled — do not force it.",
-    extraSteps: [
-      { stepType: "work", distanceMeters: 13000, targetPaceMinSecondsPerKm: PACE.longMin, targetPaceMaxSecondsPerKm: PACE.longMax, notes: "Steady long-run effort" },
-      { stepType: "work", distanceMeters: 5000, targetPaceMinSecondsPerKm: 350, targetPaceMaxSecondsPerKm: 360, notes: "Progress toward 5:50–6:00/km only if controlled" },
-    ],
+    title: "Long-run recovery cycle",
+    minutes: 35,
+    rangeText: "30–40 min",
+    rpeText: "3–4",
+    isOptional: true,
+    instructions: "Easy spinning only. Skip if Sunday's long run has caused unusual fatigue.",
   }),
+  goalPaceSixKm,
+  returnCycle({
+    dayOffset: 44,
+    weekNumber: 7,
+    title: "Easy aerobic cycle",
+    minutes: 40,
+    rangeText: "35–45 min",
+    rpeText: "3–4",
+    instructions: "Easy recovery-focused cycling.",
+  }),
+  returnEasyRun({ dayOffset: 45, weekNumber: 7, km: 5, rangeText: "4–6 km" }),
+  returnStrength({
+    dayOffset: 46,
+    weekNumber: 7,
+    title: "Light maintenance strength",
+    minutes: 27,
+    rangeText: "25–30 min",
+    rpeText: "4–5",
+    instructions: "Avoid heavy legs, training to failure, or anything likely to create soreness.",
+  }),
+  returnCycle({
+    dayOffset: 47,
+    weekNumber: 7,
+    title: "Optional easy taper cycle or rest",
+    minutes: 25,
+    rangeText: "20–30 min",
+    rpeText: "3",
+    isOptional: true,
+    instructions: "Easy conversational effort, or full rest.",
+  }),
+  taperLongRun,
 
   // Race week (Mon 5 Oct – Sun 11 Oct)
-  mondayEasy(49, 8, 4),
-  cycleClass(50, 8, 30),
-  raceWeekQuality,
-  thursdayOptionalRecovery(52, 8, null),
-  fridayTaperMobility(53, 8),
-  raceWeekSaturdayRest(54, 8),
+  returnCycle({
+    dayOffset: 49,
+    weekNumber: 8,
+    title: "Easy taper cycle",
+    minutes: 27,
+    rangeText: "25–30 min",
+    rpeText: "3",
+    isOptional: true,
+    instructions: "Easy spinning only.",
+  }),
+  raceWeekShakeout,
+  returnCycle({
+    dayOffset: 51,
+    weekNumber: 8,
+    title: "Optional easy cycle",
+    minutes: 22,
+    rangeText: "20–25 min",
+    rpeText: "2–3",
+    isOptional: true,
+    instructions: "Very easy. Skip if there is any fatigue.",
+  }),
+  optionalPreRaceJog,
+  {
+    dayOffset: 53,
+    weekNumber: 8,
+    title: "Light pre-race mobility",
+    sessionType: "mobility",
+    plannedDurationSeconds: 18 * 60, // 15–20 min
+    outdoorInstructions: "15–20 min. No strength training or exercises likely to create muscle soreness.",
+    notes: "Target RPE 2. Race-week taper adjustment — mobility instead of weights.",
+  } satisfies SeedSession,
+  {
+    dayOffset: 54,
+    weekNumber: 8,
+    title: "Complete pre-race rest",
+    sessionType: "rest",
+    notes: "Prepare clothing, shoes, nutrition and transport. No formal exercise.",
+  } satisfies SeedSession,
   longRun({ dayOffset: 55, weekNumber: 8, title: "Race day", km: 21.1, isRace: true, notes: "Goal: sub-2:00:00, even 5:38–5:42/km pacing." }),
 ];
